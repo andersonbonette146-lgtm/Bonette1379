@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCheck Pro + Notificações</title>
+    <style>
+        :root {
+            --primary: #4834d4;
+            --secondary: #2ecc71;
+            --danger: #eb4d4b;
+            --light: #f9f9f9;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: white;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        /* CABEÇALHO COM PADRÃO MÉDICO (SVG) */
+        header {
+            height: 220px;
+            background-color: var(--primary);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 100 100'%3E%3Cg fill='%23ffffff' fill-opacity='0.15'%3E%3Cpath d='M30 20h40v10H30zM45 10h10v60H45zM20 40h60v10H20z'/%3E%3Ccircle cx='20' cy='80' r='8'/%3E%3Crect x='70' y='70' width='15' height='15' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: 100px 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 5px solid var(--secondary);
+            position: relative;
+        }
+
+        .settings-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 28px;
+            cursor: pointer;
+            background: white;
+            border-radius: 50%;
+            padding: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .avatar-frame {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 4px solid white;
+            overflow: hidden;
+            background: #eee;
+            position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        #avatarImg { position: absolute; width: 100%; top: 0; left: 0; transition: transform 0.2s; }
+
+        /* AVISO DE NOTIFICAÇÃO (ESTILO APP INSTALADO) */
+        .notification-bar {
+            background: #fff3cd;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid #ffeeba;
+            display: none; /* Só aparece se não tiver permissão */
+        }
+
+        .section { padding: 20px; }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 1px solid #eee;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+        }
+
+        button { background: var(--secondary); color: white; border: none; font-weight: bold; cursor: pointer; }
+
+        #configPanel { display: none; padding: 20px; background: #fafafa; border-bottom: 2px solid #eee; }
+
+        /* DOAÇÃO */
+        .donation-box {
+            background: #e3f2fd;
+            border: 2px dashed #2196f3;
+            text-align: center;
+            padding: 15px;
+            border-radius: 15px;
+        }
+
+        .alarm-screen {
+            display: none;
+            background: var(--danger);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            position: fixed;
+            top: 0; left: 0; right: 0; z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="alarmScreen" class="alarm-screen">
+        <h2 id="alarmType">HORA DO REMÉDIO</h2>
+        <h1 id="alarmName">---</h1>
+        <button onclick="stopAlarm()" style="background: white; color: var(--danger);">CONFIRMAR QUE TOMEI</button>
+    </div>
+
+    <div id="notifBar" class="notification-bar">
+        <p style="margin:0 0 10px 0; font-size:14px">🔔 Receba avisos na tela do seu celular!</p>
+        <button onclick="requestNotif()" style="background:#856404; padding:8px">Ativar Notificações</button>
+    </div>
+
+    <header id="headerApp">
+        <div class="settings-btn" onclick="toggleConfig()">⚙️</div>
+        <div class="avatar-frame">
+            <img src="https://cdn-icons-png.flaticon.com/512/147/147144.png" id="avatarImg">
+        </div>
+        <h2 style="color:white; margin-top:10px; text-shadow: 1px 1px 2px rgba(0,0,0,0.3)">MediCheck Pro</h2>
+    </header>
+
+    <div id="configPanel">
+        <h3>Personalizar</h3>
+        <div class="card">
+            <h4>Mudar Avatar</h4>
+            <input type="file" accept="image/*" onchange="loadAvatar(event)">
+            <div style="display:flex; gap:5px">
+                <button onclick="adjAvatar('zoom', 0.1)">Zoom +</button>
+                <button onclick="adjAvatar('zoom', -0.1)">Zoom -</button>
+                <button onclick="adjAvatar('pos', 5)">Baixar</button>
+                <button onclick="adjAvatar('pos', -5)">Subir</button>
+            </div>
+        </div>
+        <div class="card">
+            <h4>Fundo do Topo</h4>
+            <input type="file" accept="image/*" onchange="loadHeader(event)">
+        </div>
+        <button onclick="toggleConfig()" style="background:#555">Voltar</button>
+    </div>
+
+    <div class="section">
+        <div class="card">
+            <h3>Agendar Próximo</h3>
+            <select id="type">
+                <option value="Medicamento">💊 Medicamento</option>
+                <option value="Consulta">🏥 Consulta Médica</option>
+            </select>
+            <input type="text" id="name" placeholder="Ex: Vitamina C">
+            <input type="datetime-local" id="time">
+            <button onclick="add()">Salvar na Agenda</button>
+        </div>
+
+        <div class="card">
+            <h3>Sua Agenda</h3>
+            <div id="list"></div>
+        </div>
+
+        <div class="donation-box">
+            <p>🌟 <strong>Gostou do MediCheck Pro?</strong></p>
+            <p style="font-size:13px">Se este aplicativo te ajuda, considere apoiar nosso projeto com qualquer valor!</p>
+            <a href="https://mpago.la/1Vai87t" target="_blank" style="text-decoration:none">
+                <button style="background:#009ee3; margin:0">Fazer Doação ❤️</button>
+            </a>
+        </div>
+    </div>
+</div>
+
+<audio id="snd" loop></audio>
+
+<script>
+    let agenda = [];
+    let zoom = 1;
+    let pos = 0;
+    let snooze = null;
+
+    // --- NOTIFICAÇÕES NATIVAS ---
+    function checkNotifPermission() {
+        if (!("Notification" in window)) {
+            console.log("Este navegador não suporta notificações.");
+        } else if (Notification.permission !== "granted") {
+            document.getElementById('notifBar').style.display = 'block';
+        }
+    }
+
+    function requestNotif() {
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") {
+                document.getElementById('notifBar').style.display = 'none';
+                new Notification("MediCheck Pro", { body: "Notificações ativadas com sucesso!" });
+            }
+        });
+    }
+
+    function sendPush(titulo, texto) {
+        if (Notification.permission === "granted") {
+            new Notification(titulo, { body: texto, icon: 'https://cdn-icons-png.flaticon.com/512/822/822143.png' });
+        }
+    }
+
+    // --- PERSONALIZAÇÃO ---
+    function toggleConfig() {
+        const p = document.getElementById('configPanel');
+        p.style.display = p.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function loadAvatar(e) {
+        const file = e.target.files[0];
+        if(file) document.getElementById('avatarImg').src = URL.createObjectURL(file);
+    }
+
+    function adjAvatar(tipo, val) {
+        if(tipo === 'zoom') zoom += val;
+        if(tipo === 'pos') pos += val;
+        document.getElementById('avatarImg').style.transform = `scale(${zoom})`;
+        document.getElementById('avatarImg').style.top = pos + "px";
+    }
+
+    function loadHeader(e) {
+        const file = e.target.files[0];
+        if(file) {
+            const url = URL.createObjectURL(file);
+            document.getElementById('headerApp').style.backgroundImage = `url(${url})`;
+            document.getElementById('headerApp').style.backgroundSize = 'cover';
+        }
+    }
+
+    // --- LÓGICA DO APP ---
+    function add() {
+        const t = document.getElementById('type').value;
+        const n = document.getElementById('name').value;
+        const d = document.getElementById('time').value;
+
+        if(!n || !d) return alert("Preencha o nome e a hora!");
+
+        agenda.push({ t, n, d, id: Date.now() });
+        render();
+        document.getElementById('name').value = "";
+    }
+
+    function render() {
+        const l = document.getElementById('list');
+        l.innerHTML = "";
+        agenda.sort((a,b) => new Date(a.d) - new Date(b.d));
+        agenda.forEach(i => {
+            const div = document.createElement('div');
+            div.style = "padding:10px; border-bottom:1px solid #eee; display:flex; justify-content:space-between";
+            div.innerHTML = `<div><strong>${i.t}: ${i.n}</strong><br><small>${new Date(i.d).toLocaleString()}</small></div>
+            <button onclick="remove(${i.id})" style="width:30px; background:red; padding:2px">✕</button>`;
+            l.appendChild(div);
+        });
+    }
+
+    function remove(id) {
+        agenda = agenda.filter(i => i.id !== id);
+        render();
+    }
+
+    // --- VERIFICAÇÃO DE TEMPO REAL ---
+    setInterval(() => {
+        const agora = new Date().toISOString().slice(0, 16);
+        agenda.forEach((i, idx) => {
+            if(i.d === agora) {
+                // Toca Alarme
+                document.getElementById('alarmName').innerText = i.n;
+                document.getElementById('alarmScreen').style.display = 'block';
+                const s = document.getElementById('snd');
+                if(!s.src) s.src = "https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg";
+                s.play();
+
+                // Notificação Nativa
+                sendPush("HORA DO " + i.t.toUpperCase(), "Tome seu " + i.n + " agora!");
+
+                if(!snooze) snooze = setInterval(() => s.play(), 300000); // 5 min
+
+                agenda.splice(idx, 1);
+                render();
+            }
+        });
+    }, 1000);
+
+    function stopAlarm() {
+        document.getElementById('alarmScreen').style.display = 'none';
+        document.getElementById('snd').pause();
+        clearInterval(snooze);
+        snooze = null;
+    }
+
+    // Inicializar
+    checkNotifPermission();
+</script>
+
+</body>
+</html>
